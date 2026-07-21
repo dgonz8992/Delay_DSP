@@ -42,9 +42,9 @@ public:
     void getStateInformation (juce::MemoryBlock& destData) override;
     void setStateInformation (const void* data, int sizeInBytes) override;
 
-    void fillBuffer(int channel, int bufferSize, int delayBufferSize, float* channelData);
-
 private:
+    void fillBuffer(int channel, int bufferSize, int delayBufferSize, float* channelData);
+    void readFromBuffer(juce::AudioBuffer<float>& buffer, juce::AudioBuffer<float>& delayBuffer, int channel, int bufferSize, int delayBufferSize);
     juce::AudioBuffer<float> delayBuffer;
     int writePosition = 0;
 

@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.24)
 
-project(CircularBuffer VERSION 0.0.1)
+project(Delay_DSP VERSION 0.0.1)
 
 
 set(CMAKE_CXX_STANDARD 17)
@@ -40,9 +40,9 @@ juce_add_plugin(${PROJECT_NAME}
         JUCE_VST3_CAN_REPLACE_VST2 FALSE
         COPY_PLUGIN_AFTER_BUILD TRUE
         PLUGIN_MANUFACTURER_CODE PRMT
-        PLUGIN_CODE Reg0
+        PLUGIN_CODE Dlay
         FORMATS VST3 AU Standalone
-        PRODUCT_NAME "TapPluginTemplate"        
+        PRODUCT_NAME "Simple Delay"
 )
 
 source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${SourceFiles})

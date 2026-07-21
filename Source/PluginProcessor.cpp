@@ -131,8 +131,8 @@ void AudioPluginAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
     for (int channel = 0; channel < totalNumInputChannels; ++channel)
     {
         auto* channelData = buffer.getWritePointer(channel);
-
         fillBuffer(channel, bufferSize, delayBufferSize, channelData);
+        readFromBuffer(buffer, delayBuffer, channel, bufferSize, delayBufferSize);
     }
 
     writePosition += buffer.getNumSamples();
@@ -154,6 +154,31 @@ void AudioPluginAudioProcessor::fillBuffer(int channel, int bufferSize, int dela
         delayBuffer.copyFromWithRamp(channel, 0, channelData, numSamplesAtStart, 0.1f, 0.1f);
     }
 }
+
+void AudioPluginAudioProcessor::readFromBuffer(juce::AudioBuffer<float>& buffer, juce::AudioBuffer<float>& delayBuffer, int channel, int bufferSize, int delayBufferSize)
+{
+    auto readPosition = writePosition - static_cast<int>(getSampleRate() * 0.5);
+
+    if (readPosition < 0)
+        readPosition += delayBufferSize;
+
+    auto g = 0.7f;
+
+    if (readPosition + bufferSize < delayBufferSize)
+    {
+        buffer.addFromWithRamp(channel, 0, delayBuffer.getReadPointer(channel, readPosition), bufferSize, g, g );
+    }
+    else
+    {
+        auto numSamplesToEnd = delayBufferSize - readPosition;
+        buffer.addFromWithRamp(channel, 0, delayBuffer.getReadPointer(channel, readPosition), numSamplesToEnd, g, g );
+
+        auto numSamplesAtStart = bufferSize - numSamplesToEnd;
+        buffer.addFromWithRamp(channel, numSamplesToEnd , delayBuffer.getReadPointer(channel, 0), numSamplesAtStart, g, g );
+
+    }
+}
+
 
 //==============================================================================
 bool AudioPluginAudioProcessor::hasEditor() const
