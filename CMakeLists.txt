@@ -28,6 +28,8 @@ set(SourceFiles
         Source/PluginEditor.h
         Source/PluginProcessor.cpp
         Source/PluginProcessor.h
+        Source/Delay.cpp
+        Source/Delay.h
 )
 
 juce_add_plugin(${PROJECT_NAME}
@@ -42,7 +44,7 @@ juce_add_plugin(${PROJECT_NAME}
         PLUGIN_MANUFACTURER_CODE PRMT
         PLUGIN_CODE Dlay
         FORMATS VST3 AU Standalone
-        PRODUCT_NAME "Simple Delay"
+        PRODUCT_NAME "Parametrics Delay"
 )
 
 source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${SourceFiles})
@@ -72,4 +74,3 @@ target_link_libraries(${PROJECT_NAME}
         juce::juce_recommended_lto_flags
         juce::juce_recommended_warning_flags
 )
-

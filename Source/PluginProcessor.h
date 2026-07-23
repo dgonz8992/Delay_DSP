@@ -1,6 +1,7 @@
 #pragma once
 
 #include <juce_audio_processors/juce_audio_processors.h>
+#include "Delay.h"
 
 //==============================================================================
 class AudioPluginAudioProcessor final : public juce::AudioProcessor
@@ -42,12 +43,18 @@ public:
     void getStateInformation (juce::MemoryBlock& destData) override;
     void setStateInformation (const void* data, int sizeInBytes) override;
 
-private:
-    void fillBuffer(int channel, int bufferSize, int delayBufferSize, float* channelData);
-    void readFromBuffer(juce::AudioBuffer<float>& buffer, juce::AudioBuffer<float>& delayBuffer, int channel, int bufferSize, int delayBufferSize);
-    juce::AudioBuffer<float> delayBuffer;
-    int writePosition = 0;
+    juce::AudioProcessorValueTreeState& getState() { return state; }
 
+
+private:
+    juce::AudioProcessorValueTreeState state;
+    static juce::AudioProcessorValueTreeState::ParameterLayout createParameters();
+
+    std::atomic<float>* feedbackParam{};
+    std::atomic<float>* rateParam{};
+    std::atomic<float>* wetParam;
+
+    Delay delay;
     //==============================================================================
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (AudioPluginAudioProcessor)
 };

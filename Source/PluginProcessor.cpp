@@ -10,7 +10,7 @@ AudioPluginAudioProcessor::AudioPluginAudioProcessor()
                       #endif
                        .withOutput ("Output", juce::AudioChannelSet::stereo(), true)
                      #endif
-                       )
+                       ), state(*this, nullptr, "parameters", createParameters())
 {
 }
 
@@ -86,8 +86,12 @@ void AudioPluginAudioProcessor::prepareToPlay (double sampleRate, int samplesPer
 {
     juce::ignoreUnused (sampleRate, samplesPerBlock);
 
-    auto delayBufferSize = sampleRate * 2.0;
-    delayBuffer.setSize (getTotalNumOutputChannels(), static_cast<int>(delayBufferSize));
+    delay.prepare(sampleRate, getTotalNumOutputChannels());
+
+    feedbackParam = state.getRawParameterValue("feedback");
+    rateParam = state.getRawParameterValue("rate");
+    wetParam = state.getRawParameterValue("wet");
+
 }
 
 void AudioPluginAudioProcessor::releaseResources()
@@ -122,63 +126,26 @@ void AudioPluginAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
     auto totalNumInputChannels  = getTotalNumInputChannels();
     auto totalNumOutputChannels = getTotalNumOutputChannels();
 
+    const float feedback = feedbackParam->load();
+    const float rate = rateParam->load();
+    const float wet = wetParam->load();
+
+
+
     for (auto i = totalNumInputChannels; i < totalNumOutputChannels; ++i)
         buffer.clear (i, 0, buffer.getNumSamples());
 
-    auto bufferSize = buffer.getNumSamples();
-    auto delayBufferSize = delayBuffer.getNumSamples();
+    delay.setTargetGain(wet);
 
     for (int channel = 0; channel < totalNumInputChannels; ++channel)
     {
-        auto* channelData = buffer.getWritePointer(channel);
-        fillBuffer(channel, bufferSize, delayBufferSize, channelData);
-        readFromBuffer(buffer, delayBuffer, channel, bufferSize, delayBufferSize);
+        delay.fillBuffer(buffer, channel, 1.0f);
+        delay.readFromBuffer(buffer, channel, getSampleRate(), rate);
+        delay.fillBuffer(buffer, channel, feedback);
     }
 
-    writePosition += buffer.getNumSamples();
-    writePosition %= delayBufferSize;
+    delay.updateWritePosition(buffer);
 }
-
-void AudioPluginAudioProcessor::fillBuffer(int channel, int bufferSize, int delayBufferSize, float* channelData)
-{
-    if (delayBufferSize > bufferSize + writePosition)
-    {
-        delayBuffer.copyFromWithRamp(channel, writePosition, channelData, bufferSize, 0.1f, 0.1f);
-    }
-    else
-    {
-        auto numSamplesToEnd = delayBufferSize - writePosition;
-        delayBuffer.copyFromWithRamp(channel, writePosition, channelData, numSamplesToEnd, 0.1f, 0.1f);
-
-        auto numSamplesAtStart = bufferSize - numSamplesToEnd;
-        delayBuffer.copyFromWithRamp(channel, 0, channelData, numSamplesAtStart, 0.1f, 0.1f);
-    }
-}
-
-void AudioPluginAudioProcessor::readFromBuffer(juce::AudioBuffer<float>& buffer, juce::AudioBuffer<float>& delayBuffer, int channel, int bufferSize, int delayBufferSize)
-{
-    auto readPosition = writePosition - static_cast<int>(getSampleRate() * 0.5);
-
-    if (readPosition < 0)
-        readPosition += delayBufferSize;
-
-    auto g = 0.7f;
-
-    if (readPosition + bufferSize < delayBufferSize)
-    {
-        buffer.addFromWithRamp(channel, 0, delayBuffer.getReadPointer(channel, readPosition), bufferSize, g, g );
-    }
-    else
-    {
-        auto numSamplesToEnd = delayBufferSize - readPosition;
-        buffer.addFromWithRamp(channel, 0, delayBuffer.getReadPointer(channel, readPosition), numSamplesToEnd, g, g );
-
-        auto numSamplesAtStart = bufferSize - numSamplesToEnd;
-        buffer.addFromWithRamp(channel, numSamplesToEnd , delayBuffer.getReadPointer(channel, 0), numSamplesAtStart, g, g );
-
-    }
-}
-
 
 //==============================================================================
 bool AudioPluginAudioProcessor::hasEditor() const
@@ -206,4 +173,18 @@ void AudioPluginAudioProcessor::setStateInformation (const void* data, int sizeI
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
 {
     return new AudioPluginAudioProcessor();
+}
+
+juce::AudioProcessorValueTreeState::ParameterLayout AudioPluginAudioProcessor::createParameters()
+{
+    return {
+        std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"wet"}, "Wet Mix",
+                                                                            0.0f, 1.0f, 0.5f),
+
+        std::make_unique<juce::AudioParameterFloat>(juce::ParameterID {"feedback"}, "Feedback",
+                                                                            0.0f, 1.50f, 0.5f),
+
+        std::make_unique<juce::AudioParameterFloat>(juce::ParameterID {"rate"}, "Rate (ms)",
+                                                                            5.0f, 2000.0f, 500.0f),
+    };
 }
